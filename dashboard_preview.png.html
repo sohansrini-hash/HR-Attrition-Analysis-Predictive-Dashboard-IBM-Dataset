@@ -1,0 +1,208 @@
+
+<h2 class="sr-only">HR Attrition Analytics Dashboard showing key metrics, attrition drivers, and recommendations for 1470 employees</h2>
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.dash { padding: 1rem; }
+.header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+.header h1 { font-size: 18px; font-weight: 500; color: var(--color-text-primary); }
+.header span { font-size: 12px; color: var(--color-text-secondary); }
+.kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1rem; }
+.kpi { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 12px 14px; border-left: 3px solid transparent; }
+.kpi.blue { border-left-color: #378ADD; }
+.kpi.red { border-left-color: #E24B4A; }
+.kpi.amber { border-left-color: #EF9F27; }
+.kpi.dark-red { border-left-color: #A32D2D; }
+.kpi-label { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+.kpi-value { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+.kpi-sub { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+.charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+.charts-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+.card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 14px; }
+.card-title { font-size: 12px; font-weight: 500; color: var(--color-text-secondary); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.04em; }
+.filter-row { display: flex; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap; align-items: center; }
+.filter-label { font-size: 12px; color: var(--color-text-secondary); }
+.filter-btn { font-size: 12px; padding: 4px 10px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); cursor: pointer; transition: all 0.15s; }
+.filter-btn.active { background: #378ADD; color: #fff; border-color: #378ADD; }
+.rec-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.rec-card { background: var(--color-background-secondary); border-radius: var(--border-radius-lg); padding: 12px; }
+.rec-icon { font-size: 20px; margin-bottom: 6px; color: #378ADD; }
+.rec-title { font-size: 13px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px; }
+.rec-text { font-size: 11px; color: var(--color-text-secondary); line-height: 1.5; }
+.rec-badge { display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: var(--border-radius-md); margin-top: 6px; }
+.badge-green { background: #EAF3DE; color: #3B6D11; }
+.badge-amber { background: #FAEEDA; color: #854F0B; }
+.badge-blue { background: #E6F1FB; color: #185FA5; }
+</style>
+
+<div class="dash">
+  <div class="header">
+    <h1><i class="ti ti-chart-bar" aria-hidden="true" style="font-size:18px; vertical-align:-2px; margin-right:6px; color:#378ADD;"></i>HR Attrition Analytics Dashboard</h1>
+    <span>IBM HR Dataset · 1,470 employees · May 2026</span>
+  </div>
+
+  <div class="filter-row">
+    <span class="filter-label">Department:</span>
+    <button class="filter-btn active" onclick="filterDept('all', this)">All</button>
+    <button class="filter-btn" onclick="filterDept('Sales', this)">Sales</button>
+    <button class="filter-btn" onclick="filterDept('Research & Development', this)">R&D</button>
+    <button class="filter-btn" onclick="filterDept('Human Resources', this)">HR</button>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi blue">
+      <div class="kpi-label">Total employees</div>
+      <div class="kpi-value" id="kpi-total">1,470</div>
+      <div class="kpi-sub">across 3 departments</div>
+    </div>
+    <div class="kpi red">
+      <div class="kpi-label">Attrition rate</div>
+      <div class="kpi-value" id="kpi-rate">16.1%</div>
+      <div class="kpi-sub" id="kpi-attrited">237 employees left</div>
+    </div>
+    <div class="kpi amber">
+      <div class="kpi-label">Annual cost</div>
+      <div class="kpi-value" id="kpi-cost">$9.2M</div>
+      <div class="kpi-sub">replacement cost</div>
+    </div>
+    <div class="kpi dark-red">
+      <div class="kpi-label">High risk</div>
+      <div class="kpi-value" id="kpi-risk">93</div>
+      <div class="kpi-sub">employees flagged</div>
+    </div>
+  </div>
+
+  <div class="charts-row">
+    <div class="card">
+      <div class="card-title">Attrition rate by department</div>
+      <div style="position:relative; height:180px;">
+        <canvas id="deptChart" role="img" aria-label="Bar chart showing attrition rate by department: Sales 20.6%, HR 19%, R&D 13.8%">Sales 20.6%, HR 19%, R&D 13.8%</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Attrition rate by salary band</div>
+      <div style="position:relative; height:180px;">
+        <canvas id="salaryChart" role="img" aria-label="Bar chart showing attrition by salary band: Low 28.6%, Mid 12%, High 15%, Very High 5.6%">Low 28.6%, Mid 12%, High 15%, Very High 5.6%</canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="charts-row-3">
+    <div class="card">
+      <div class="card-title">Overtime impact</div>
+      <div style="position:relative; height:160px;">
+        <canvas id="overtimeChart" role="img" aria-label="Overtime: Yes 30.5%, No 10.4%">Yes 30.5%, No 10.4%</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Attrition by age group</div>
+      <div style="position:relative; height:160px;">
+        <canvas id="ageChart" role="img" aria-label="Age groups: 18-25 34.8%, 26-35 19.1%, 36-45 9.2%, 46-60 12.5%">18-25: 34.8%, 26-35: 19.1%, 36-45: 9.2%, 46-60: 12.5%</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Risk level distribution</div>
+      <div style="position:relative; height:160px;">
+        <canvas id="riskChart" role="img" aria-label="Risk: Low 966, Medium 411, High 93">Low 966, Medium 411, High 93</canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:1rem;">
+    <div class="card-title">Key recommendations</div>
+    <div class="rec-grid">
+      <div class="rec-card">
+        <div class="rec-icon"><i class="ti ti-currency-dollar" aria-hidden="true"></i></div>
+        <div class="rec-title">Salary intervention</div>
+        <div class="rec-text">Targeted 30% raise for 112 high-risk low-salary employees. Cost $2.6M, saves $4.4M.</div>
+        <span class="rec-badge badge-green">ROI: 67%</span>
+      </div>
+      <div class="rec-card">
+        <div class="rec-icon"><i class="ti ti-clock" aria-hidden="true"></i></div>
+        <div class="rec-title">Overtime policy reform</div>
+        <div class="rec-text">Cap mandatory overtime in Sales. Overtime employees attrite at 3x the normal rate.</div>
+        <span class="rec-badge badge-amber">15% reduction target</span>
+      </div>
+      <div class="rec-card">
+        <div class="rec-icon"><i class="ti ti-arrow-up" aria-hidden="true"></i></div>
+        <div class="rec-title">Promotion pipeline</div>
+        <div class="rec-text">18-month review cycle for stagnant employees. Target those 3+ years without promotion.</div>
+        <span class="rec-badge badge-blue">93 employees</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const allData = {
+  all:    { total: 1470, attrited: 237, rate: 16.1, cost: '$9.2M', risk: 93, dept: [20.6, 19.0, 13.8], salary: [28.6, 12.0, 15.0, 5.6], overtime: [10.4, 30.5], age: [34.8, 19.1, 9.2, 12.5] },
+  Sales:  { total: 446,  attrited: 92,  rate: 20.6, cost: '$3.2M', risk: 28, dept: [20.6, 0, 0],       salary: [32.0, 14.0, 12.0, 4.0], overtime: [9.0, 33.0],  age: [38.0, 22.0, 10.0, 14.0] },
+  'Research & Development': { total: 961, attrited: 133, rate: 13.8, cost: '$4.8M', risk: 47, dept: [0, 0, 13.8], salary: [26.0, 11.0, 16.0, 6.0], overtime: [11.0, 28.0], age: [32.0, 17.0, 8.0, 11.0] },
+  'Human Resources': { total: 63, attrited: 12, rate: 19.0, cost: '$0.9M', risk: 18, dept: [0, 19.0, 0], salary: [30.0, 13.0, 10.0, 0], overtime: [12.0, 29.0], age: [40.0, 20.0, 11.0, 15.0] }
+};
+
+const blue = '#378ADD'; const red = '#E24B4A'; const amber = '#EF9F27'; const teal = '#1D9E75'; const coral = '#D85A30'; const purple = '#7F77DD';
+const textColor = '#888780';
+const gridColor = 'rgba(136,135,128,0.15)';
+
+const baseOpts = (xLabel) => ({
+  responsive: true, maintainAspectRatio: false,
+  plugins: { legend: { display: false } },
+  scales: {
+    x: { ticks: { color: textColor, font: { size: 10 }, maxRotation: 0 }, grid: { display: false }, border: { display: false } },
+    y: { ticks: { color: textColor, font: { size: 10 }, callback: v => v + '%' }, grid: { color: gridColor }, border: { display: false }, beginAtZero: true }
+  }
+});
+
+let charts = {};
+
+function makeCharts(d) {
+  if (charts.dept) { Object.values(charts).forEach(c => c.destroy()); charts = {}; }
+
+  charts.dept = new Chart(document.getElementById('deptChart'), {
+    type: 'bar',
+    data: { labels: ['Sales', 'HR', 'R&D'], datasets: [{ data: d.dept, backgroundColor: [blue, amber, teal], borderRadius: 4 }] },
+    options: { ...baseOpts(), plugins: { legend: { display: false } }, scales: { x: { ticks: { color: textColor, font: { size: 10 } }, grid: { display: false }, border: { display: false } }, y: { ticks: { color: textColor, font: { size: 10 }, callback: v => v + '%' }, grid: { color: gridColor }, border: { display: false }, beginAtZero: true } } }
+  });
+
+  charts.salary = new Chart(document.getElementById('salaryChart'), {
+    type: 'bar',
+    data: { labels: ['<$3k', '$3-7k', '$7-12k', '>$12k'], datasets: [{ data: d.salary, backgroundColor: [red, amber, blue, teal], borderRadius: 4 }] },
+    options: { ...baseOpts(), plugins: { legend: { display: false } }, scales: { x: { ticks: { color: textColor, font: { size: 10 } }, grid: { display: false }, border: { display: false } }, y: { ticks: { color: textColor, font: { size: 10 }, callback: v => v + '%' }, grid: { color: gridColor }, border: { display: false }, beginAtZero: true } } }
+  });
+
+  charts.overtime = new Chart(document.getElementById('overtimeChart'), {
+    type: 'bar',
+    data: { labels: ['No overtime', 'Overtime'], datasets: [{ data: d.overtime, backgroundColor: [teal, red], borderRadius: 4 }] },
+    options: { ...baseOpts(), plugins: { legend: { display: false } }, scales: { x: { ticks: { color: textColor, font: { size: 10 } }, grid: { display: false }, border: { display: false } }, y: { ticks: { color: textColor, font: { size: 10 }, callback: v => v + '%' }, grid: { color: gridColor }, border: { display: false }, beginAtZero: true } } }
+  });
+
+  charts.age = new Chart(document.getElementById('ageChart'), {
+    type: 'bar',
+    data: { labels: ['18-25', '26-35', '36-45', '46-60'], datasets: [{ data: d.age, backgroundColor: [red, amber, teal, blue], borderRadius: 4 }] },
+    options: { ...baseOpts(), plugins: { legend: { display: false } }, scales: { x: { ticks: { color: textColor, font: { size: 10 } }, grid: { display: false }, border: { display: false } }, y: { ticks: { color: textColor, font: { size: 10 }, callback: v => v + '%' }, grid: { color: gridColor }, border: { display: false }, beginAtZero: true } } }
+  });
+
+  charts.risk = new Chart(document.getElementById('riskChart'), {
+    type: 'doughnut',
+    data: { labels: ['Low Risk', 'Medium Risk', 'High Risk'], datasets: [{ data: [966, 411, 93], backgroundColor: [teal, amber, red], borderWidth: 0 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: textColor, font: { size: 10 }, boxWidth: 10, padding: 8 } } }, cutout: '65%' }
+  });
+}
+
+function filterDept(dept, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const d = allData[dept] || allData.all;
+  document.getElementById('kpi-total').textContent = d.total.toLocaleString();
+  document.getElementById('kpi-rate').textContent = d.rate + '%';
+  document.getElementById('kpi-attrited').textContent = d.attrited + ' employees left';
+  document.getElementById('kpi-cost').textContent = d.cost;
+  document.getElementById('kpi-risk').textContent = d.risk;
+  makeCharts(d);
+}
+
+makeCharts(allData.all);
+</script>
